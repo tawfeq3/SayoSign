@@ -100,22 +100,18 @@ struct LibraryView: View {
 
     private var heroTitle: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(L("Signing studio").uppercased())
-                .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                .tracking(1.6)
-                .foregroundColor(Theme.coral)
             Text(L(Greeting.key(for: now)))
                 .font(SayoType.hero)
                 .foregroundColor(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(L("Everything you need to sign, in one place."))
+            Text("كل ما تحتاجه لتغيير الموقع في مكان واحد")
                 .font(SayoType.subheadline)
                 .foregroundColor(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 2)
-    }
+        }
 
     // MARK: - Certificate hero
 
