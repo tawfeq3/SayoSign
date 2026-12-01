@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// Floating smoked-glass capsule navigation used by the four existing tabs.
+/// Floating smoked-glass capsule navigation. Three tabs are shown
+/// (Library, Apps, Settings); the Certificates tab still exists in the
+/// TabView (tag 1) but has no button in the bar.
 struct FloatingTabBar: View {
     @Binding var selection: Int
     @ObservedObject var updates = UpdateStore.shared
@@ -8,11 +10,14 @@ struct FloatingTabBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var namespace
 
-    private let tabSymbols = ["square.stack.3d.up.fill", "checkmark.seal.fill", "globe", "gearshape.fill"]
+    private let tabSymbols = ["square.stack.3d.up.fill", "checkmark.seal.fill", "square.grid.2x2.fill", "gearshape.fill"]
+
+    /// Tab tags shown in the bar. Tag 1 (Certificates) is hidden.
+    private let visibleTabs = [0, 2, 3]
 
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(0..<4, id: \.self) { index in
+            ForEach(visibleTabs, id: \.self) { index in
                 tabButton(index)
             }
         }
@@ -86,7 +91,7 @@ struct FloatingTabBar: View {
         switch index {
         case 0: return L("Library")
         case 1: return L("Certificates")
-        case 2: return L("Sources")
+        case 2: return "التطبيقات"
         default: return L("Settings")
         }
     }
@@ -122,39 +127,4 @@ extension View {
         if #available(iOS 26.0, *) {
             self
                 .glassEffect(.regular.tint(smoke.opacity(smokeOpacity)), in: Capsule(style: .continuous))
-                .overlay(Capsule(style: .continuous).stroke(rim, lineWidth: 0.9).allowsHitTesting(false))
-                .shadow(color: Color.black.opacity(0.32), radius: 22, y: 10)
-                .shadow(color: Theme.lilac.opacity(0.10), radius: 18, y: 2)
-        } else {
-            self
-                .background(Capsule(style: .continuous).fill(smoke.opacity(scheme == .dark ? 0.88 : 0.92)))
-                .overlay(Capsule(style: .continuous).stroke(rim, lineWidth: 0.9).allowsHitTesting(false))
-                .shadow(color: Color.black.opacity(0.28), radius: 20, y: 10)
-        }
-        #else
-        self
-            .background(Capsule(style: .continuous).fill(smoke.opacity(scheme == .dark ? 0.88 : 0.92)))
-            .overlay(Capsule(style: .continuous).stroke(rim, lineWidth: 0.9).allowsHitTesting(false))
-            .shadow(color: Color.black.opacity(0.28), radius: 20, y: 10)
-        #endif
-    }
-
-    /// Hides the native tab bar while retaining TabView's navigation state.
-    @ViewBuilder func hideSystemTabBar() -> some View {
-        if #available(iOS 16.0, *) {
-            self.toolbar(.hidden, for: .tabBar)
-        } else {
-            self
-        }
-    }
-
-    /// Reserves the space occupied by the floating capsule so the last row in
-    /// every scroll view can still be reached above it.
-    func floatingTabBarInset() -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) {
-            Color.clear
-                .frame(height: 74)
-                .accessibilityHidden(true)
-        }
-    }
-}
+                .overlay(Capsule(style: .continuous).stroke(rim, lineWidth: 0.9).allowsHitTest
