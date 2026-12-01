@@ -40,7 +40,6 @@ struct LibraryView: View {
                             updateBanner(latest)
                         }
                         quickActions
-                        overview
                         if !state.signed.isEmpty {
                             recentActivity
                         }
