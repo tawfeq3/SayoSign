@@ -280,31 +280,25 @@ struct LibraryView: View {
 
     // MARK: - Quick actions
 
-    private var quickActions: some View {
+        private var quickActions: some View {
         VStack(alignment: .leading, spacing: 10) {
             SectionLabel(title: L("Quick actions"))
             HStack(alignment: .top, spacing: 10) {
-                VStack(spacing: 10) {
-                    QuickActionTile(title: L("Import IPA"), subtitle: L("From Files"), symbol: "tray.and.arrow.down.fill", tint: Theme.coral) {
-                        beginImport()
-                    }
-                    QuickActionTile(title: L("Certificates"), subtitle: L("Manage certificates"), symbol: "checkmark.seal.fill", tint: Theme.success) {
-                        state.tab = 1
-                    }
+                QuickActionTile(title: L("Import IPA"), subtitle: L("From Files"), symbol: "tray.and.arrow.down.fill", tint: Theme.coral) {
+                    beginImport()
                 }
                 .frame(maxWidth: .infinity)
-                VStack(spacing: 10) {
-                    QuickActionTile(title: L("From URL"), subtitle: L("Download from URL"), symbol: "link", tint: Theme.lilac) {
-                        urlPrompt = true
-                    }
-                    QuickActionTile(title: L("Browse sources"), subtitle: L("Discover apps"), symbol: "globe", tint: Theme.info) {
-                        state.tab = 2
-                    }
+                QuickActionTile(title: L("From URL"), subtitle: L("Download from URL"), symbol: "link", tint: Theme.lilac) {
+                    urlPrompt = true
                 }
                 .frame(maxWidth: .infinity)
             }
+            QuickActionTile(title: L("Browse sources"), subtitle: L("Discover apps"), symbol: "globe", tint: Theme.info) {
+                state.tab = 2
+            }
+            .frame(maxWidth: .infinity)
         }
-    }
+        }
 
     // MARK: - Overview
 
