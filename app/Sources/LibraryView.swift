@@ -115,76 +115,35 @@ struct LibraryView: View {
 
     // MARK: - Certificate hero
 
-    @ViewBuilder
+      @ViewBuilder
     private var certificateHero: some View {
         if let c = state.selectedCertificate {
-            let team = c.profile.teamName.isEmpty ? c.details.organization : c.profile.teamName
-            let showTeam = !team.trimmingCharacters(in: .whitespaces).isEmpty
-                && team.caseInsensitiveCompare(c.nickname) != .orderedSame
-
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("Active certificate").uppercased())
-                            .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                            .tracking(1.3)
-                            .foregroundColor(.white.opacity(0.58))
-                        Text(c.nickname)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("الشهادة نشطة")
                             .font(.system(.title2, design: .rounded).weight(.bold))
                             .foregroundColor(.white)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
-                        if showTeam {
-                            Text(team)
-                                .font(SayoType.caption)
-                                .foregroundColor(.white.opacity(0.58))
-                                .lineLimit(1)
-                        }
-                        HStack(spacing: 7) {
-                            Circle()
-                                .fill(statusColor(c))
-                                .frame(width: 7, height: 7)
-                                .shadow(color: statusColor(c).opacity(0.85), radius: 4)
-                            Text(statusText(c))
-                                .font(.system(size: 11.5, weight: .semibold, design: .rounded))
-                                .foregroundColor(.white.opacity(0.92))
-                            Pill(text: c.profile.isWildcard ? L("Wildcard") : L("Explicit ID"),
-                                 color: .white.opacity(0.86))
-                                .opacity(0.92)
-                        }
-                        .padding(.top, 3)
+                        Pill(text: c.profile.isWildcard ? L("Wildcard") : L("Explicit ID"),
+                             color: .white.opacity(0.86))
+                            .opacity(0.92)
                     }
 
                     Spacer(minLength: 8)
 
-                    VStack(alignment: .trailing, spacing: 8) {
-                        Button {
-                            Haptics.selection()
-                            state.tab = 1
-                        } label: {
-                            Text(L("Change"))
-                                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
-                                .foregroundColor(.white.opacity(0.92))
-                                .padding(.horizontal, 11)
-                                .padding(.vertical, 6)
-                                .background(Capsule().fill(Color.white.opacity(0.13)))
-                                .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 0.6))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(L("Change certificate"))
-
-                        VStack(alignment: .trailing, spacing: 0) {
-                            Text("\(c.daysLeft)")
-                                .font(.system(size: 30, weight: .bold, design: .rounded))
-                                .monospacedDigit()
-                                .foregroundColor(.white)
-                            Text(L("days"))
-                                .font(.system(size: 8.5, weight: .semibold, design: .rounded))
-                                .foregroundColor(.white.opacity(0.55))
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(LF("%d days left", c.daysLeft))
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text("\(c.daysLeft)")
+                            .font(.system(size: 30, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundColor(.white)
+                        Text(L("days"))
+                            .font(.system(size: 8.5, weight: .semibold, design: .rounded))
+                            .foregroundColor(.white.opacity(0.55))
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(LF("%d days left", c.daysLeft))
                 }
 
                 VStack(spacing: 6) {
@@ -230,13 +189,7 @@ struct LibraryView: View {
                     )
             )
             .shadow(color: Theme.coral.opacity(0.18), radius: 20, y: 12)
-            .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
-            .onTapGesture {
-                Haptics.light()
-                state.tab = 1
-            }
             .accessibilityElement(children: .combine)
-            .accessibilityAction(named: L("Manage")) { state.tab = 1 }
         } else {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top, spacing: 13) {
