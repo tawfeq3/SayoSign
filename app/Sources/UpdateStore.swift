@@ -59,6 +59,10 @@ private struct CachedUpdate: Codable {
 final class UpdateStore: ObservableObject {
     static let shared = UpdateStore()
 
+    /// PlusStore turns the update check off: the endpoint below belongs to the original
+    /// project, so it would otherwise offer that project's releases as "updates".
+    static let updatesEnabled = false
+
     @Published private(set) var phase: UpdatePhase = .idle
     @Published private(set) var release: ReleaseInfo?
     @Published private(set) var lastChecked: Date?
@@ -85,7 +89,7 @@ final class UpdateStore: ObservableObject {
 
     var latestVersion: String? { release?.version }
 
-    var hasUpdate: Bool { phase == .available }
+    var hasUpdate: Bool { Self.updatesEnabled && phase == .available }
 
     var isChecking: Bool { phase == .checking }
 
@@ -100,6 +104,7 @@ final class UpdateStore: ObservableObject {
     }
 
     func checkIfNeeded() async {
+        guard Self.updatesEnabled else { return }
         if requestInFlight { return }
         if release != nil, let checked = lastChecked, Date().timeIntervalSince(checked) < cacheLifetime {
             refreshPhaseFromCache()
@@ -109,6 +114,7 @@ final class UpdateStore: ObservableObject {
     }
 
     func check(force: Bool = true) async {
+        guard Self.updatesEnabled else { return }
         guard !requestInFlight else { return }
         if !force, release != nil, let checked = lastChecked,
            Date().timeIntervalSince(checked) < cacheLifetime {
