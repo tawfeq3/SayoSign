@@ -425,7 +425,7 @@ struct SettingsView: View {
                 BrandMark(size: 62)
                     .shadow(color: Theme.rose.opacity(0.22), radius: 12, y: 6)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("SayoSign")
+                    Text("PlusStore")
                         .font(.system(.title2, design: .rounded).weight(.bold))
                         .foregroundStyle(Theme.gradient)
                     Text(L("On-device IPA signer"))
@@ -680,7 +680,7 @@ struct AboutView: View {
                             BrandMark(size: 88)
                                 .shadow(color: Theme.rose.opacity(0.3), radius: 24, y: 12)
                             VStack(spacing: 3) {
-                                Text("SayoSign")
+                                Text("PlusStore")
                                     .font(.system(size: 34, weight: .bold, design: .rounded))
                                     .foregroundStyle(Theme.gradient)
                                 Text(L("On-device IPA signer"))
