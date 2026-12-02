@@ -6,15 +6,13 @@ struct SettingsView: View {
     @State private var confirmReset = false
     @State private var cacheSize: Int64 = 0
     @State private var installLog: [String] = []
-    @State private var pairing = false
     @State private var checking = false
     @State private var anisetteInfo: [(String, String)]?
     @State private var anisetteError: String?
     @State private var customServer = false
-    @State private var language = false
     @State private var about = false
-    @State private var showUpdates = false
-    @ObservedObject private var updates = UpdateStore.shared
+    @State private var advanced = false
+    @State private var versionTaps = 0
 
     var serverChoice: Binding<String> {
         Binding(get: {
@@ -75,14 +73,6 @@ struct SettingsView: View {
         }
     }
 
-    func installMethodName(_ value: Int) -> String {
-        switch value {
-        case 1: return L("Over the air")
-        case 2: return L("Pairing (LocalDevVPN)")
-        default: return L("Automatic")
-        }
-    }
-
     var body: some View {
         NavigationView {
             ZStack {
@@ -92,11 +82,11 @@ struct SettingsView: View {
                         BrandHeader(compact: true)
                         PageTitle(eyebrow: L("Personalize"),
                                   title: L("Settings"),
-                                  subtitle: L("Make SayoSign feel like yours."))
+                                  subtitle: nil)
                             .padding(.top, 2)
                         identityCard
 
-                        SettingsPanel(title: L("Appearance"), subtitle: L("Choose how SayoSign looks."), symbol: "paintbrush.fill") {
+                        SettingsPanel(title: L("Appearance"), symbol: "paintbrush.fill") {
                             HStack(spacing: 8) {
                                 AppearanceOption(title: L("System"), symbol: "circle.lefthalf.filled",
                                                  selected: state.settings.appearance == 0,
@@ -114,82 +104,6 @@ struct SettingsView: View {
                                     withAnimation(.easeInOut(duration: 0.2)) { state.settings.appearance = 2 }
                                 }
                             }
-                        }
-
-                        SettingsPanel(title: L("Install method"), symbol: "arrow.down.app.fill",
-                                      footer: L("Free Apple ID apps can only be installed through pairing (like SideStore): iOS 27, Developer Mode and LocalDevVPN. Certificates (.p12) install over the air.")) {
-                            Menu {
-                                Button { state.settings.installMethod = 0 } label: {
-                                    Label(L("Automatic"), systemImage: state.settings.installMethod == 0 ? "checkmark" : "")
-                                }
-                                Button { state.settings.installMethod = 1 } label: {
-                                    Label(L("Over the air"), systemImage: state.settings.installMethod == 1 ? "checkmark" : "")
-                                }
-                                Button { state.settings.installMethod = 2 } label: {
-                                    Label(L("Pairing (LocalDevVPN)"), systemImage: state.settings.installMethod == 2 ? "checkmark" : "")
-                                }
-                            } label: {
-                                SettingsValueRow(title: L("Method"), value: installMethodName(state.settings.installMethod),
-                                                 symbol: "arrow.left.arrow.right", tint: Theme.info)
-                            }
-                            DividerSoft()
-                            SettingsLinkRow(title: L("Pair this iPhone"),
-                                            subtitle: L("Install Apple ID apps through the tunnel"),
-                                            symbol: "iphone.and.arrow.forward",
-                                            tint: Theme.mint,
-                                            value: DeviceLink.isPaired ? L("Paired") : L("Not paired"),
-                                            accessibilityID: "settings.pair") {
-                                pairing = true
-                            }
-                        }
-
-                        SettingsPanel(title: L("Updates"), symbol: "arrow.triangle.2.circlepath") {
-                            SettingsLinkRow(title: L("Check for Updates"),
-                                            subtitle: updates.release.map { LF("Latest release: %@", $0.version) } ?? L("Check GitHub Releases for a newer version."),
-                                            symbol: "arrow.triangle.2.circlepath",
-                                            tint: Theme.lilac,
-                                            value: updates.statusText,
-                                            accessibilityID: "settings.updates") {
-                                showUpdates = true
-                            }
-                        }
-
-                        SettingsPanel(title: L("Installing"), symbol: "shippingbox.fill",
-                                      footer: L("With a manifest service, iOS just asks to install the app; nothing to set up. Leave it empty to use the local HTTPS installer and its one-time profile.")) {
-                            SayoTextField(title: L("Manifest service (https://…workers.dev)"),
-                                          placeholder: "https://…workers.dev",
-                                          text: $state.settings.manifestService,
-                                          keyboard: .URL,
-                                          capitalization: .never)
-                            if state.settings.manifestService.trimmingCharacters(in: .whitespaces).isEmpty {
-                                SettingsLinkRow(title: L("Local installer setup"),
-                                                subtitle: L("One-time trust profile"),
-                                                symbol: "lock.shield",
-                                                tint: Theme.gold,
-                                                accessibilityID: "settings.localInstaller") { setup = true }
-                            }
-                            DividerSoft()
-                            ToggleRow(title: L("Stay alive while installing"),
-                                      subtitle: L("Keeps the install server running in the background"),
-                                      symbol: "waveform.path.ecg",
-                                      isOn: $state.settings.keepAliveAudio)
-                            DividerSoft()
-                            HStack {
-                                IconBadge(symbol: "number", tint: Theme.info, size: 32)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(L("Server port"))
-                                        .font(SayoType.bodyStrong)
-                                        .foregroundColor(Theme.textPrimary)
-                                    Text("\(state.settings.serverPort)")
-                                        .font(SayoType.mono)
-                                        .foregroundColor(Theme.textTertiary)
-                                }
-                                Spacer()
-                                Stepper("", value: $state.settings.serverPort, in: 1025...65000, step: 2)
-                                    .labelsHidden()
-                                    .tint(Theme.coral)
-                            }
-                            .padding(.vertical, 9)
                         }
 
                         SettingsPanel(title: L("Signing"), symbol: "signature") {
@@ -214,97 +128,6 @@ struct SettingsView: View {
                                       isOn: $state.settings.removeWatchApps)
                         }
 
-                        SettingsPanel(title: L("Anisette server"), symbol: "server.rack",
-                                      footer: L("Apple only accepts Mac-based anisette servers since October 2026. Use one of these, your own server, or the one SayoSign Desktop runs on your computer (scan its QR code).")) {
-                            Menu {
-                                ForEach(Anisette.presets, id: \.url) { p in
-                                    Button {
-                                        serverChoice.wrappedValue = p.url
-                                    } label: {
-                                        Label(p.name, systemImage: state.settings.anisetteURL == p.url ? "checkmark" : "")
-                                    }
-                                }
-                                Button { serverChoice.wrappedValue = "custom" } label: {
-                                    Label(L("Custom"), systemImage: showCustomServer ? "checkmark" : "")
-                                }
-                            } label: {
-                                SettingsValueRow(title: L("Server"),
-                                                 value: serverName,
-                                                 symbol: "network", tint: Theme.info)
-                            }
-                            if showCustomServer {
-                                SayoTextField(title: L("Server"), placeholder: "https://…",
-                                              text: $state.settings.anisetteURL,
-                                              keyboard: .URL, capitalization: .never, mono: true)
-                                    .padding(.top, 2)
-                            }
-                            DividerSoft()
-                            Button {
-                                Task { await checkAnisette() }
-                            } label: {
-                                HStack(spacing: 10) {
-                                    IconBadge(symbol: "bolt.horizontal.circle.fill", tint: Theme.gold, size: 32)
-                                    Text(L("Check server"))
-                                        .font(SayoType.bodyStrong)
-                                        .foregroundColor(Theme.textPrimary)
-                                    Spacer()
-                                    if checking { ProgressView().scaleEffect(0.8) }
-                                    else {
-                                        Image(systemName: "chevron.right")
-                                            .font(.system(size: 11, weight: .bold))
-                                            .foregroundColor(Theme.textTertiary)
-                                    }
-                                }
-                                .padding(.vertical, 9)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(checking)
-                            if let info = anisetteInfo {
-                                VStack(spacing: 7) {
-                                    ForEach(info.indices, id: \.self) { i in
-                                        HStack(alignment: .top, spacing: 10) {
-                                            Text(info[i].0)
-                                                .font(SayoType.micro)
-                                                .foregroundColor(Theme.textTertiary)
-                                            Spacer(minLength: 8)
-                                            Text(info[i].1)
-                                                .font(SayoType.monoSmall)
-                                                .foregroundColor(Theme.textSecondary)
-                                                .multilineTextAlignment(.trailing)
-                                                .textSelection(.enabled)
-                                        }
-                                    }
-                                }
-                                .padding(11)
-                                .background(RoundedRectangle(cornerRadius: Theme.Radius.xs, style: .continuous).fill(Theme.surfaceInset.opacity(0.6)))
-                            }
-                            if let e = anisetteError {
-                                BannerView(kind: .error, text: e)
-                            }
-                            Button(role: .destructive) {
-                                Haptics.warning()
-                                Anisette(server: state.settings.anisetteURL).reset()
-                                anisetteInfo = nil
-                                state.show(L("Anisette was reset"))
-                            } label: {
-                                Label(L("Reset anisette"), systemImage: "arrow.counterclockwise")
-                                    .font(SayoType.captionStrong)
-                                    .foregroundColor(Theme.danger)
-                            }
-                            .padding(.top, 3)
-                        }
-
-                        SettingsPanel(title: L("Apple ID"), symbol: "applelogo") {
-                            SayoTextField(title: "UDID", placeholder: "00008110-…",
-                                          text: $state.settings.udid,
-                                          capitalization: .characters, mono: true)
-                            Text(L("Your iPhone UDID is needed to register it with Apple. Find it in Finder/iTunes or on a UDID website."))
-                                .font(SayoType.micro)
-                                .foregroundColor(Theme.textTertiary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-
                         SettingsPanel(title: L("Storage"), symbol: "internaldrive.fill") {
                             SettingsValueRow(title: L("Temporary files"), value: formatSize(cacheSize),
                                              symbol: "externaldrive.fill", tint: Theme.textSecondary)
@@ -320,53 +143,15 @@ struct SettingsView: View {
                                     .foregroundColor(Theme.coral)
                             }
                             .padding(.vertical, 9)
-                            DividerSoft()
-                            Button(role: .destructive) {
-                                confirmReset = true
-                            } label: {
-                                Label(L("Reset local installer"), systemImage: "arrow.counterclockwise")
-                                    .font(SayoType.captionStrong)
-                                    .foregroundColor(Theme.danger)
-                            }
-                            .padding(.vertical, 9)
                         }
 
-                        SettingsPanel(title: L("Install log"), symbol: "doc.text.magnifyingglass",
-                                      footer: L("What iOS requested during the last install. Send a screenshot if an install fails.")) {
-                            if installLog.isEmpty {
-                                Text(L("No install yet"))
-                                    .font(SayoType.caption)
-                                    .foregroundColor(Theme.textTertiary)
-                                    .padding(.vertical, 5)
-                            } else {
-                                ScrollView {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        ForEach(installLog.indices, id: \.self) { i in
-                                            Text(installLog[i])
-                                                .font(SayoType.monoSmall)
-                                                .foregroundColor(Theme.textSecondary)
-                                                .textSelection(.enabled)
-                                                .frame(maxWidth: .infinity, alignment: .leading)
-                                        }
-                                    }
-                                }
-                                .frame(maxHeight: 180)
-                                .padding(10)
-                                .background(RoundedRectangle(cornerRadius: Theme.Radius.xs, style: .continuous).fill(Theme.surfaceInset.opacity(0.6)))
-                            }
-                            Button {
-                                installLog = InstallServer.shared.logLines()
-                            } label: {
-                                Label(L("Refresh"), systemImage: "arrow.clockwise")
-                                    .font(SayoType.captionStrong)
-                                    .foregroundColor(Theme.coral)
-                            }
-                            .padding(.top, 4)
+                        if advanced {
+                            advancedPanels
                         }
 
                         SettingsPanel(title: L("About"), symbol: "info.circle.fill") {
                             SettingsLinkRow(title: L("About & credits"),
-                                            subtitle: "SayoSign " + version,
+                                            subtitle: "PlusStore " + version,
                                             symbol: "heart.text.square.fill",
                                             tint: Theme.coral,
                                             accessibilityID: "settings.about") { about = true }
@@ -383,6 +168,15 @@ struct SettingsView: View {
                         }
 
                         PageFooter(version: version)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                versionTaps += 1
+                                if versionTaps >= 5 {
+                                    versionTaps = 0
+                                    Haptics.success()
+                                    withAnimation(.easeInOut(duration: 0.25)) { advanced = true }
+                                }
+                            }
                     }
                     .padding(.horizontal, Theme.Space.screen)
                     .padding(.top, 8)
@@ -392,10 +186,7 @@ struct SettingsView: View {
             .navigationBarHidden(true)
             .hideSystemTabBar()
             .sheet(isPresented: $setup) { InstallSetupView().environmentObject(state) }
-            .sheet(isPresented: $pairing) { PairingView().environmentObject(state) }
-            .sheet(isPresented: $language) { LanguagePickerView().environmentObject(state) }
             .sheet(isPresented: $about) { AboutView().environmentObject(state) }
-            .sheet(isPresented: $showUpdates) { UpdatesView() }
             .confirmationDialog(L("Reset local installer?"), isPresented: $confirmReset, titleVisibility: .visible) {
                 Button(L("Reset"), role: .destructive) {
                     InstallServer.shared.stop()
@@ -410,6 +201,185 @@ struct SettingsView: View {
             }
         }
         .navigationViewStyle(.stack)
+    }
+
+    // MARK: - Advanced (hidden until the footer is tapped 5 times)
+
+    @ViewBuilder
+    private var advancedPanels: some View {
+        VStack(spacing: 18) {
+            SectionLabel(title: "خيارات متقدمة", symbol: "wrench.and.screwdriver.fill")
+
+            SettingsPanel(title: L("Installing"), symbol: "shippingbox.fill",
+                          footer: L("With a manifest service, iOS just asks to install the app; nothing to set up. Leave it empty to use the local HTTPS installer and its one-time profile.")) {
+                SayoTextField(title: L("Manifest service (https://…workers.dev)"),
+                              placeholder: "https://…workers.dev",
+                              text: $state.settings.manifestService,
+                              keyboard: .URL,
+                              capitalization: .never)
+                if state.settings.manifestService.trimmingCharacters(in: .whitespaces).isEmpty {
+                    SettingsLinkRow(title: L("Local installer setup"),
+                                    subtitle: L("One-time trust profile"),
+                                    symbol: "lock.shield",
+                                    tint: Theme.gold,
+                                    accessibilityID: "settings.localInstaller") { setup = true }
+                }
+                DividerSoft()
+                ToggleRow(title: L("Stay alive while installing"),
+                          subtitle: L("Keeps the install server running in the background"),
+                          symbol: "waveform.path.ecg",
+                          isOn: $state.settings.keepAliveAudio)
+                DividerSoft()
+                HStack {
+                    IconBadge(symbol: "number", tint: Theme.info, size: 32)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(L("Server port"))
+                            .font(SayoType.bodyStrong)
+                            .foregroundColor(Theme.textPrimary)
+                        Text("\(state.settings.serverPort)")
+                            .font(SayoType.mono)
+                            .foregroundColor(Theme.textTertiary)
+                    }
+                    Spacer()
+                    Stepper("", value: $state.settings.serverPort, in: 1025...65000, step: 2)
+                        .labelsHidden()
+                        .tint(Theme.coral)
+                }
+                .padding(.vertical, 9)
+                DividerSoft()
+                Button(role: .destructive) {
+                    confirmReset = true
+                } label: {
+                    Label(L("Reset local installer"), systemImage: "arrow.counterclockwise")
+                        .font(SayoType.captionStrong)
+                        .foregroundColor(Theme.danger)
+                }
+                .padding(.vertical, 9)
+            }
+
+            SettingsPanel(title: L("Anisette server"), symbol: "server.rack",
+                          footer: L("Apple only accepts Mac-based anisette servers since October 2026. Use one of these, your own server, or the one SayoSign Desktop runs on your computer (scan its QR code).")) {
+                Menu {
+                    ForEach(Anisette.presets, id: \.url) { p in
+                        Button {
+                            serverChoice.wrappedValue = p.url
+                        } label: {
+                            Label(p.name, systemImage: state.settings.anisetteURL == p.url ? "checkmark" : "")
+                        }
+                    }
+                    Button { serverChoice.wrappedValue = "custom" } label: {
+                        Label(L("Custom"), systemImage: showCustomServer ? "checkmark" : "")
+                    }
+                } label: {
+                    SettingsValueRow(title: L("Server"),
+                                     value: serverName,
+                                     symbol: "network", tint: Theme.info)
+                }
+                if showCustomServer {
+                    SayoTextField(title: L("Server"), placeholder: "https://…",
+                                  text: $state.settings.anisetteURL,
+                                  keyboard: .URL, capitalization: .never, mono: true)
+                        .padding(.top, 2)
+                }
+                DividerSoft()
+                Button {
+                    Task { await checkAnisette() }
+                } label: {
+                    HStack(spacing: 10) {
+                        IconBadge(symbol: "bolt.horizontal.circle.fill", tint: Theme.gold, size: 32)
+                        Text(L("Check server"))
+                            .font(SayoType.bodyStrong)
+                            .foregroundColor(Theme.textPrimary)
+                        Spacer()
+                        if checking { ProgressView().scaleEffect(0.8) }
+                        else {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundColor(Theme.textTertiary)
+                        }
+                    }
+                    .padding(.vertical, 9)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(checking)
+                if let info = anisetteInfo {
+                    VStack(spacing: 7) {
+                        ForEach(info.indices, id: \.self) { i in
+                            HStack(alignment: .top, spacing: 10) {
+                                Text(info[i].0)
+                                    .font(SayoType.micro)
+                                    .foregroundColor(Theme.textTertiary)
+                                Spacer(minLength: 8)
+                                Text(info[i].1)
+                                    .font(SayoType.monoSmall)
+                                    .foregroundColor(Theme.textSecondary)
+                                    .multilineTextAlignment(.trailing)
+                                    .textSelection(.enabled)
+                            }
+                        }
+                    }
+                    .padding(11)
+                    .background(RoundedRectangle(cornerRadius: Theme.Radius.xs, style: .continuous).fill(Theme.surfaceInset.opacity(0.6)))
+                }
+                if let e = anisetteError {
+                    BannerView(kind: .error, text: e)
+                }
+                Button(role: .destructive) {
+                    Haptics.warning()
+                    Anisette(server: state.settings.anisetteURL).reset()
+                    anisetteInfo = nil
+                    state.show(L("Anisette was reset"))
+                } label: {
+                    Label(L("Reset anisette"), systemImage: "arrow.counterclockwise")
+                        .font(SayoType.captionStrong)
+                        .foregroundColor(Theme.danger)
+                }
+                .padding(.top, 3)
+            }
+
+            SettingsPanel(title: L("Install log"), symbol: "doc.text.magnifyingglass",
+                          footer: L("What iOS requested during the last install. Send a screenshot if an install fails.")) {
+                if installLog.isEmpty {
+                    Text(L("No install yet"))
+                        .font(SayoType.caption)
+                        .foregroundColor(Theme.textTertiary)
+                        .padding(.vertical, 5)
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(installLog.indices, id: \.self) { i in
+                                Text(installLog[i])
+                                    .font(SayoType.monoSmall)
+                                    .foregroundColor(Theme.textSecondary)
+                                    .textSelection(.enabled)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 180)
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: Theme.Radius.xs, style: .continuous).fill(Theme.surfaceInset.opacity(0.6)))
+                }
+                Button {
+                    installLog = InstallServer.shared.logLines()
+                } label: {
+                    Label(L("Refresh"), systemImage: "arrow.clockwise")
+                        .font(SayoType.captionStrong)
+                        .foregroundColor(Theme.coral)
+                }
+                .padding(.top, 4)
+            }
+
+            Button {
+                Haptics.light()
+                withAnimation(.easeInOut(duration: 0.25)) { advanced = false }
+            } label: {
+                Label("إخفاء الخيارات المتقدمة", systemImage: "eye.slash")
+                    .font(SayoType.captionStrong)
+                    .foregroundColor(Theme.textSecondary)
+            }
+        }
     }
 
     private var serverName: String {
@@ -428,7 +398,7 @@ struct SettingsView: View {
                     Text("PlusStore")
                         .font(.system(.title2, design: .rounded).weight(.bold))
                         .foregroundStyle(Theme.gradient)
-                    Text(L("On-device IPA signer"))
+                    Text("متجر برامج تغيير الموقع")
                         .font(SayoType.subheadline)
                         .foregroundColor(Theme.textSecondary)
                     HStack(spacing: 5) {
@@ -578,7 +548,7 @@ struct PageFooter: View {
                 Image(systemName: "heart.fill")
                     .font(.system(size: 8))
                     .foregroundColor(Theme.coral.opacity(0.7))
-                Text("SayoSign " + version)
+                Text("PlusStore " + version)
                 Text("·")
                 Text("GPL-3.0")
             }
@@ -683,7 +653,7 @@ struct AboutView: View {
                                 Text("PlusStore")
                                     .font(.system(size: 34, weight: .bold, design: .rounded))
                                     .foregroundStyle(Theme.gradient)
-                                Text(L("On-device IPA signer"))
+                                Text("متجر برامج تغيير الموقع")
                                     .font(SayoType.subheadline)
                                     .foregroundColor(Theme.textSecondary)
                                 Text("v" + version)
@@ -722,7 +692,7 @@ struct AboutView: View {
                             Text(L("Sign. Install. Create."))
                                 .font(.system(.footnote, design: .rounded).weight(.semibold))
                                 .foregroundColor(Theme.textTertiary)
-                            Text("SayoSign " + version)
+                            Text("PlusStore " + version)
                                 .font(SayoType.micro)
                                 .foregroundColor(Theme.textTertiary.opacity(0.8))
                         }
