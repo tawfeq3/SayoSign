@@ -72,12 +72,12 @@ enum Theme {
                                                startPoint: .topLeading, endPoint: .bottomTrailing)
     static let goldGradient = LinearGradient(colors: [gold.opacity(0.95), peach.opacity(0.9)],
                                              startPoint: .topLeading, endPoint: .bottomTrailing)
-    static let inkGradient = LinearGradient(
-        colors: [Color(red: 0.30, green: 0.04, blue: 0.22),
-                 Color(red: 0.43, green: 0.08, blue: 0.38),
-                 Color(red: 0.58, green: 0.18, blue: 0.62)],
+        static let inkGradient = LinearGradient(
+        colors: [Color(red: 0.03, green: 0.15, blue: 0.40),
+                 Color(red: 0.06, green: 0.32, blue: 0.75),
+                 Color(red: 0.12, green: 0.55, blue: 0.90)],
         startPoint: .topLeading, endPoint: .bottomTrailing
-    )
+        )
     static let soft = LinearGradient(colors: [coral.opacity(0.14), lilac.opacity(0.08)],
                                      startPoint: .top, endPoint: .bottom)
 
