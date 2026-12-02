@@ -30,7 +30,7 @@ targets:
     info:
       path: app/Info.plist
       properties:
-        CFBundleDisplayName: SayoSign
+        CFBundleDisplayName: PlusStore
         CFBundleName: SayoSign
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -91,7 +91,7 @@ targets:
             LSItemContentTypes: [com.rsa.pkcs-12]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.murk.sayosign
+        PRODUCT_BUNDLE_IDENTIFIER: PlusStore.gps.huh
         PRODUCT_NAME: SayoSign
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
