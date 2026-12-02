@@ -114,7 +114,7 @@ extension View {
     /// Smoked Liquid Glass surface for the floating dock.
     @ViewBuilder
     func smokedGlassCapsule(scheme: ColorScheme) -> some View {
-        let smoke = Color(red: 0.10, green: 0.04, blue: 0.14)
+        let smoke = Color(red: 0.03, green: 0.07, blue: 0.14)
         let smokeOpacity = scheme == .dark ? 0.62 : 0.72
         let rim = LinearGradient(
             colors: [.white.opacity(0.30), Theme.lilac.opacity(0.34),
