@@ -105,8 +105,7 @@ final class LocalizationManager: ObservableObject {
 
     private init() {
         fallback = Bundle.main
-        let stored = UserDefaults.standard.string(forKey: Self.storageKey)
-        let choice = AppLanguage(rawValue: stored ?? "") ?? Self.systemDefault()
+        let choice = AppLanguage.arabic
         language = choice
         bundle = Self.bundle(for: choice) ?? Bundle.main
     }
