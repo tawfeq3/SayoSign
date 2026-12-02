@@ -114,15 +114,6 @@ struct SettingsView: View {
                                     withAnimation(.easeInOut(duration: 0.2)) { state.settings.appearance = 2 }
                                 }
                             }
-                            DividerSoft().padding(.vertical, 4)
-                            SettingsLinkRow(title: L("Language"),
-                                            subtitle: L("Change the app language instantly"),
-                                            symbol: "character.bubble.fill",
-                                            tint: Theme.lilac,
-                                            value: LocalizationManager.shared.language.nativeName,
-                                            accessibilityID: "settings.language") {
-                                language = true
-                            }
                         }
 
                         SettingsPanel(title: L("Install method"), symbol: "arrow.down.app.fill",
