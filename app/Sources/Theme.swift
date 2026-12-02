@@ -20,51 +20,46 @@ enum Theme {
         UIColor(red: r / 255, green: g / 255, blue: b / 255, alpha: 1)
     }
 
-    /// The signature SayoSign magenta.
-    static let coral = adaptive(light: rgb(211, 45, 123), dark: rgb(255, 103, 170))
-    /// A deeper burgundy-rose for contrast and gradients.
-    static let rose = adaptive(light: rgb(150, 25, 82), dark: rgb(255, 70, 142))
-    /// A soft lavender highlight.
-    static let peach = adaptive(light: rgb(224, 181, 255), dark: rgb(236, 192, 255))
-    /// The lightest lilac tint.
-    static let cream = adaptive(light: rgb(246, 236, 250), dark: rgb(37, 20, 44))
-    /// Deep burgundy used sparingly for emphasis.
-    static let ribbon = adaptive(light: rgb(101, 24, 63), dark: rgb(255, 137, 180))
+    /// The signature brand blue.
+    static let coral = adaptive(light: rgb(20, 110, 235), dark: rgb(75, 160, 255))
+    /// A deeper navy-blue for contrast and gradients.
+    static let rose = adaptive(light: rgb(10, 70, 170), dark: rgb(60, 140, 255))
+    /// A soft sky highlight.
+    static let peach = adaptive(light: rgb(170, 215, 255), dark: rgb(180, 220, 255))
+    /// The lightest blue tint.
+    static let cream = adaptive(light: rgb(232, 242, 252), dark: rgb(15, 28, 44))
+    /// Deep navy used sparingly for emphasis.
+    static let ribbon = adaptive(light: rgb(8, 48, 110), dark: rgb(120, 185, 255))
 
     // MARK: Semantic surfaces
 
-    /// Main canvas: smoked plum.
-    static let background = adaptive(light: rgb(245, 238, 248), dark: rgb(9, 5, 13))
-    /// A slightly lifted canvas for grouped content.
-    static let backgroundRaised = adaptive(light: rgb(250, 244, 252), dark: rgb(16, 9, 22))
-    /// Smoked glass card and sheet surface.
-    static let surface = adaptive(light: UIColor(red: 1.0, green: 0.98, blue: 1.0, alpha: 0.72),
-                                  dark: UIColor(red: 0.14, green: 0.06, blue: 0.17, alpha: 0.60))
-    /// A secondary surface inside cards (fields, inset rows).
-    static let surfaceInset = adaptive(light: rgb(238, 228, 244), dark: rgb(33, 18, 41))
-    /// Floating controls such as search fields.
-    static let surfaceFloat = adaptive(light: UIColor(red: 1.0, green: 0.99, blue: 1.0, alpha: 0.86),
-                                       dark: UIColor(red: 0.12, green: 0.06, blue: 0.16, alpha: 0.82))
+    static let background = adaptive(light: rgb(238, 245, 252), dark: rgb(5, 9, 16))
+    static let backgroundRaised = adaptive(light: rgb(244, 249, 254), dark: rgb(9, 16, 26))
+    static let surface = adaptive(light: UIColor(red: 0.98, green: 0.99, blue: 1.0, alpha: 0.72),
+                                  dark: UIColor(red: 0.05, green: 0.10, blue: 0.17, alpha: 0.60))
+    static let surfaceInset = adaptive(light: rgb(225, 236, 247), dark: rgb(18, 32, 48))
+    static let surfaceFloat = adaptive(light: UIColor(red: 0.99, green: 1.0, blue: 1.0, alpha: 0.86),
+                                       dark: UIColor(red: 0.05, green: 0.09, blue: 0.15, alpha: 0.82))
 
     // MARK: Ink
 
-    static let textPrimary = adaptive(light: rgb(34, 17, 40), dark: rgb(249, 242, 252))
-    static let textSecondary = adaptive(light: rgb(112, 87, 124), dark: rgb(191, 169, 203))
-    static let textTertiary = adaptive(light: rgb(151, 128, 162), dark: rgb(144, 120, 157))
-    static let border = adaptive(light: rgb(226, 212, 235), dark: rgb(59, 36, 70))
-    static let borderStrong = adaptive(light: rgb(204, 184, 217), dark: rgb(84, 52, 101))
+    static let textPrimary = adaptive(light: rgb(14, 28, 46), dark: rgb(240, 247, 253))
+    static let textSecondary = adaptive(light: rgb(78, 100, 125), dark: rgb(160, 184, 208))
+    static let textTertiary = adaptive(light: rgb(120, 142, 165), dark: rgb(115, 140, 165))
+    static let border = adaptive(light: rgb(208, 222, 237), dark: rgb(30, 52, 74))
+    static let borderStrong = adaptive(light: rgb(180, 200, 222), dark: rgb(45, 78, 108))
 
     // MARK: Status
 
     static let success = adaptive(light: rgb(30, 145, 111), dark: rgb(91, 239, 190))
     static let warning = adaptive(light: rgb(191, 126, 27), dark: rgb(255, 198, 110))
     static let danger = adaptive(light: rgb(198, 42, 79), dark: rgb(255, 111, 145))
-    static let info = adaptive(light: rgb(105, 84, 196), dark: rgb(175, 151, 255))
-    static let lilac = adaptive(light: rgb(119, 69, 197), dark: rgb(192, 151, 255))
+    static let info = adaptive(light: rgb(60, 100, 210), dark: rgb(130, 170, 255))
+    static let lilac = adaptive(light: rgb(0, 150, 200), dark: rgb(80, 205, 235))
     static let mint = adaptive(light: rgb(39, 145, 153), dark: rgb(111, 230, 222))
     static let gold = adaptive(light: rgb(176, 129, 39), dark: rgb(241, 196, 111))
 
-    static let shadow = adaptive(light: UIColor(red: 0.25, green: 0.07, blue: 0.22, alpha: 0.12),
+    static let shadow = adaptive(light: UIColor(red: 0.05, green: 0.15, blue: 0.30, alpha: 0.12),
                                  dark: UIColor(red: 0, green: 0, blue: 0, alpha: 0.44))
 
     // MARK: Gradients
