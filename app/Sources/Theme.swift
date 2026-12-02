@@ -291,15 +291,12 @@ struct SayoBackground: View {
         ZStack {
             Theme.background
             RadialGradient(colors: [accent.opacity(scheme == .dark ? 0.30 : 0.16), .clear],
-                           center: .topLeading, startRadius: 10, endRadius: 500)
-                .offset(x: -130, y: -210)
+                           center: UnitPoint(x: 0.1, y: -0.05), startRadius: 10, endRadius: 520)
             RadialGradient(colors: [Theme.lilac.opacity(scheme == .dark ? 0.22 : 0.10), .clear],
-                           center: .bottomTrailing, startRadius: 10, endRadius: 480)
-                .offset(x: 130, y: 230)
+                           center: UnitPoint(x: 0.95, y: 1.05), startRadius: 10, endRadius: 500)
             if scheme == .dark {
                 RadialGradient(colors: [Theme.rose.opacity(0.12), .clear],
-                               center: .bottomLeading, startRadius: 10, endRadius: 360)
-                    .offset(x: -120, y: 180)
+                               center: UnitPoint(x: 0.0, y: 0.85), startRadius: 10, endRadius: 360)
                 LinearGradient(colors: [Color.clear, Color.black.opacity(0.18)],
                                startPoint: .center, endPoint: .bottom)
             } else {
@@ -307,6 +304,7 @@ struct SayoBackground: View {
                                startPoint: .top, endPoint: .center)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .ignoresSafeArea()
     }
 }
