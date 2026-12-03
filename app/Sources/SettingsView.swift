@@ -3,6 +3,8 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject var state: AppState
     @State private var setup = false
+    @State private var showAbout = false
+    @State private var showTerms = false
     @State private var confirmReset = false
     @State private var cacheSize: Int64 = 0
     @State private var installLog: [String] = []
@@ -106,14 +108,8 @@ struct SettingsView: View {
                             }
                         }
 
-                        // MARK: - طريقة التثبيت (مسترجعة وبدون إقران)
-                        SettingsPanel(title: "طريقة التثبيت", symbol: "shippingbox.fill") {
-                            SettingsLinkRow(title: "إعداد المثبت المحلي",
-                                            subtitle: "تثبيت ملف التعريف لمرة واحدة",
-                                            symbol: "lock.shield",
-                                            tint: Theme.gold,
-                                            accessibilityID: "settings.localInstaller") { setup = true }
-                        }
+                        // (تم إخفاء قسم "طريقة التثبيت" — صفحة InstallSetupView ما زالت تفتح
+                        //  تلقائياً من المكتبة عند الحاجة للإعداد)
 
                         // MARK: - التخزين
                         SettingsPanel(title: L("Storage"), symbol: "internaldrive.fill") {
@@ -139,24 +135,25 @@ struct SettingsView: View {
 
                         // MARK: - التواصل والشروط
                         SettingsPanel(title: "التواصل والشروط", symbol: "info.circle.fill") {
-                            // 1. الشروط والاعتمادات
-                            NavigationLink(destination: TermsAndCreditsView()) {
-                                linkRow(title: "الشروط والاعتمادات", symbol: "doc.text.fill")
-                            }
-                            
-                            DividerSoft()
-                            
-                            // 2. للتواصل عبر واتساب
+                            // 1. الشروط (قائمة منبثقة)
                             Button {
+                                Haptics.light()
+                                showTerms = true
+                            } label: {
+                                linkRow(title: "الشروط", symbol: "doc.text.fill")
+                            }
+                            .buttonStyle(.plain)
+
+                            DividerSoft()
+
+                            // 2. للتواصل (واتساب)
+                            Button {
+                                Haptics.light()
                                 openWhatsApp(phoneNumber: "+966539329163")
                             } label: {
-                                linkRow(title: "للتواصل عبر واتساب", symbol: "message.fill")
+                                linkRow(title: "للتواصل", symbol: "message.fill")
                             }
-                            
-                            DividerSoft()
-                            
-                            // 3. صُمّم بحب بواسطة
-                            designerStrip
+                            .buttonStyle(.plain)
                         }
 
                         PageFooter(version: version)
@@ -178,6 +175,8 @@ struct SettingsView: View {
             .navigationBarHidden(true)
             .hideSystemTabBar()
             .sheet(isPresented: $setup) { InstallSetupView().environmentObject(state) }
+            .sheet(isPresented: $showAbout) { AboutView(version: version) }
+            .sheet(isPresented: $showTerms) { TermsView() }
             .confirmationDialog(L("Reset local installer?"), isPresented: $confirmReset, titleVisibility: .visible) {
                 Button(L("Reset"), role: .destructive) {
                     InstallServer.shared.stop()
@@ -326,7 +325,18 @@ struct SettingsView: View {
         Anisette.presets.first { $0.url == state.settings.anisetteURL }?.name ?? L("Custom")
     }
 
+    // بطاقة PlusStore — عند الضغط عليها تفتح صفحة "حول"
     private var identityCard: some View {
+        Button {
+            Haptics.light()
+            showAbout = true
+        } label: {
+            identityCardContent
+        }
+        .buttonStyle(PressableStyle())
+    }
+
+    private var identityCardContent: some View {
         HStack(spacing: 14) {
             BrandMark(size: 62)
                 .shadow(color: Theme.rose.opacity(0.22), radius: 12, y: 6)
@@ -344,6 +354,9 @@ struct SettingsView: View {
                 .foregroundColor(Theme.textTertiary)
             }
             Spacer()
+            Image(systemName: "chevron.left")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundColor(Theme.textTertiary)
         }
         .padding(15)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -368,32 +381,6 @@ struct SettingsView: View {
         }
         .padding(.vertical, 9)
         .contentShape(Rectangle())
-    }
-
-    private var designerStrip: some View {
-        HStack(spacing: 11) {
-            ZStack {
-                Circle()
-                    .fill(Theme.rose.opacity(0.12))
-                    .frame(width: 34, height: 34)
-                Image(systemName: "heart.fill")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(Theme.rose)
-            }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(L("Designed with love by"))
-                    .font(SayoType.micro)
-                    .foregroundColor(Theme.textTertiary)
-                Link("@abdulmajeedG", destination: URL(string: "https://t.me/abdulmajeedG")!)
-                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                    .foregroundColor(Theme.coral)
-            }
-            Spacer()
-            Image(systemName: "paperplane.fill")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(Theme.coral.opacity(0.7))
-        }
-        .padding(.vertical, 9)
     }
 }
 
