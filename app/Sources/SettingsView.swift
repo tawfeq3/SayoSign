@@ -73,6 +73,14 @@ struct SettingsView: View {
         }
     }
 
+    // دالة فتح الواتساب
+    func openWhatsApp(phoneNumber: String) {
+        let cleanNumber = phoneNumber.replacingOccurrences(of: "+", with: "").replacingOccurrences(of: " ", with: "")
+        if let url = URL(string: "https://wa.me/\(cleanNumber)"), UIApplication.shared.canOpenURL(url) {
+            UIApplication.shared.open(url)
+        }
+    }
+
     var body: some View {
         NavigationView {
             ZStack {
@@ -84,6 +92,7 @@ struct SettingsView: View {
                                   title: L("Settings"),
                                   subtitle: nil)
                             .padding(.top, 2)
+
                         identityCard
 
                         SettingsPanel(title: L("Appearance"), symbol: "paintbrush.fill") {
@@ -149,21 +158,34 @@ struct SettingsView: View {
                             advancedPanels
                         }
 
-                        SettingsPanel(title: L("About"), symbol: "info.circle.fill") {
-                            SettingsLinkRow(title: L("About & credits"),
+                        // MARK: - قسم حول التواصل والشروط (تم تحديثه)
+                        SettingsPanel(title: "حول التطبيق والتواصل", symbol: "info.circle.fill") {
+                            // 1. حول التطبيق
+                            SettingsLinkRow(title: "حول التطبيق",
                                             subtitle: "PlusStore " + version,
-                                            symbol: "heart.text.square.fill",
+                                            symbol: "person.crop.square.fill",
                                             tint: Theme.coral,
                                             accessibilityID: "settings.about") { about = true }
+                            
                             DividerSoft()
-                            Link(destination: URL(string: "https://github.com/murk-sus/SayoSign")!) {
+                            
+                            // 2. للتواصل عبر واتساب
+                            Button {
+                                openWhatsApp(phoneNumber: "+966539329163")
+                            } label: {
+                                linkRow(title: "للتواصل عبر واتساب", symbol: "message.fill")
+                            }
+                            
+                            DividerSoft()
+                            
+                            // 3. رابط المستودع على GitHub
+                            Link(destination: URL(string: "https://github.com/tawfeq3/SayoSign")!) {
                                 linkRow(title: "GitHub", symbol: "chevron.left.forwardslash.chevron.right")
                             }
+                            
                             DividerSoft()
-                            Link(destination: URL(string: "https://murk-sus.github.io/SayoSign/")!) {
-                                linkRow(title: L("Website"), symbol: "safari")
-                            }
-                            DividerSoft()
+                            
+                            // 4. صُمم بحب بواسطة
                             designerStrip
                         }
 
@@ -204,12 +226,10 @@ struct SettingsView: View {
     }
 
     // MARK: - Advanced (hidden until the footer is tapped 5 times)
-
     @ViewBuilder
     private var advancedPanels: some View {
         VStack(spacing: 18) {
             SectionLabel(title: "خيارات متقدمة", symbol: "wrench.and.screwdriver.fill")
-
             SettingsPanel(title: L("Installing"), symbol: "shippingbox.fill",
                           footer: L("With a manifest service, iOS just asks to install the app; nothing to set up. Leave it empty to use the local HTTPS installer and its one-time profile.")) {
                 SayoTextField(title: L("Manifest service (https://…workers.dev)"),
@@ -256,7 +276,6 @@ struct SettingsView: View {
                 }
                 .padding(.vertical, 9)
             }
-
             SettingsPanel(title: L("Anisette server"), symbol: "server.rack",
                           footer: L("Apple only accepts Mac-based anisette servers since October 2026. Use one of these, your own server, or the one SayoSign Desktop runs on your computer (scan its QR code).")) {
                 Menu {
@@ -337,7 +356,6 @@ struct SettingsView: View {
                 }
                 .padding(.top, 3)
             }
-
             SettingsPanel(title: L("Install log"), symbol: "doc.text.magnifyingglass",
                           footer: L("What iOS requested during the last install. Send a screenshot if an install fails.")) {
                 if installLog.isEmpty {
@@ -370,7 +388,6 @@ struct SettingsView: View {
                 }
                 .padding(.top, 4)
             }
-
             Button {
                 Haptics.light()
                 withAnimation(.easeInOut(duration: 0.25)) { advanced = false }
@@ -471,7 +488,6 @@ struct SettingsView: View {
 }
 
 // MARK: - Settings building blocks
-
 struct SettingsPanel<Content: View>: View {
     let title: String
     var subtitle: String? = nil
@@ -566,7 +582,6 @@ struct PageFooter: View {
 }
 
 // MARK: - Language picker
-
 struct LanguagePickerView: View {
     @EnvironmentObject var state: AppState
     @Environment(\.dismiss) var dismiss
@@ -629,11 +644,9 @@ struct LanguagePickerView: View {
 }
 
 // MARK: - About and credits
-
 struct AboutView: View {
     @EnvironmentObject var state: AppState
     @Environment(\.dismiss) var dismiss
-
     var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
@@ -671,11 +684,8 @@ struct AboutView: View {
                                 .lineSpacing(3)
                                 .fixedSize(horizontal: false, vertical: true)
                             DividerSoft()
-                            Link(destination: URL(string: "https://github.com/murk-sus/SayoSign")!) {
+                            Link(destination: URL(string: "https://github.com/tawfeq3/SayoSign")!) {
                                 aboutLink(title: "GitHub", subtitle: L("Original project"), symbol: "chevron.left.forwardslash.chevron.right")
-                            }
-                            Link(destination: URL(string: "https://murk-sus.github.io/SayoSign/")!) {
-                                aboutLink(title: L("Website"), subtitle: "murk-sus.github.io/SayoSign", symbol: "safari")
                             }
                         }
                         .padding(16)
@@ -812,7 +822,6 @@ struct AboutView: View {
 }
 
 // MARK: - Local installer setup
-
 struct InstallSetupView: View {
     @EnvironmentObject var state: AppState
     @Environment(\.dismiss) var dismiss
