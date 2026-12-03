@@ -10,7 +10,6 @@ struct SettingsView: View {
     @State private var anisetteInfo: [(String, String)]?
     @State private var anisetteError: String?
     @State private var customServer = false
-    @State private var about = false
     @State private var advanced = false
     @State private var versionTaps = 0
 
@@ -64,16 +63,7 @@ struct SettingsView: View {
         }
     }
 
-    func compressionName(_ level: Int) -> String {
-        switch level {
-        case 0: return L("None (fastest)")
-        case 1: return L("Fast")
-        case 6: return L("Balanced")
-        default: return L("Smallest")
-        }
-    }
-
-    // دالة فتح الواتساب
+    // دالة فتح الواتساب المباشرة
     func openWhatsApp(phoneNumber: String) {
         let cleanNumber = phoneNumber.replacingOccurrences(of: "+", with: "").replacingOccurrences(of: " ", with: "")
         if let url = URL(string: "https://wa.me/\(cleanNumber)"), UIApplication.shared.canOpenURL(url) {
@@ -95,6 +85,7 @@ struct SettingsView: View {
 
                         identityCard
 
+                        // MARK: - المظهر
                         SettingsPanel(title: L("Appearance"), symbol: "paintbrush.fill") {
                             HStack(spacing: 8) {
                                 AppearanceOption(title: L("System"), symbol: "circle.lefthalf.filled",
@@ -115,28 +106,16 @@ struct SettingsView: View {
                             }
                         }
 
-                        SettingsPanel(title: L("Signing"), symbol: "signature") {
-                            Menu {
-                                ForEach([0, 1, 6, 9], id: \.self) { level in
-                                    Button { state.settings.compressionLevel = level } label: {
-                                        Label(compressionName(level), systemImage: state.settings.compressionLevel == level ? "checkmark" : "")
-                                    }
-                                }
-                            } label: {
-                                SettingsValueRow(title: L("Compression"),
-                                                 value: compressionName(state.settings.compressionLevel),
-                                                 symbol: "archivebox.fill", tint: Theme.lilac)
-                            }
-                            DividerSoft()
-                            ToggleRow(title: L("Remove app extensions by default"),
-                                      symbol: "puzzlepiece.extension.fill",
-                                      isOn: $state.settings.autoRemovePlugins)
-                            DividerSoft()
-                            ToggleRow(title: L("Remove Watch apps by default"),
-                                      symbol: "applewatch",
-                                      isOn: $state.settings.removeWatchApps)
+                        // MARK: - طريقة التثبيت (مسترجعة وبدون إقران)
+                        SettingsPanel(title: "طريقة التثبيت", symbol: "shippingbox.fill") {
+                            SettingsLinkRow(title: "إعداد المثبت المحلي",
+                                            subtitle: "تثبيت ملف التعريف لمرة واحدة",
+                                            symbol: "lock.shield",
+                                            tint: Theme.gold,
+                                            accessibilityID: "settings.localInstaller") { setup = true }
                         }
 
+                        // MARK: - التخزين
                         SettingsPanel(title: L("Storage"), symbol: "internaldrive.fill") {
                             SettingsValueRow(title: L("Temporary files"), value: formatSize(cacheSize),
                                              symbol: "externaldrive.fill", tint: Theme.textSecondary)
@@ -158,14 +137,12 @@ struct SettingsView: View {
                             advancedPanels
                         }
 
-                        // MARK: - قسم حول التواصل والشروط (تم تحديثه)
-                        SettingsPanel(title: "حول التطبيق والتواصل", symbol: "info.circle.fill") {
-                            // 1. حول التطبيق
-                            SettingsLinkRow(title: "حول التطبيق",
-                                            subtitle: "PlusStore " + version,
-                                            symbol: "person.crop.square.fill",
-                                            tint: Theme.coral,
-                                            accessibilityID: "settings.about") { about = true }
+                        // MARK: - التواصل والشروط
+                        SettingsPanel(title: "التواصل والشروط", symbol: "info.circle.fill") {
+                            // 1. الشروط والاعتمادات
+                            NavigationLink(destination: TermsAndCreditsView()) {
+                                linkRow(title: "الشروط والاعتمادات", symbol: "doc.text.fill")
+                            }
                             
                             DividerSoft()
                             
@@ -178,14 +155,7 @@ struct SettingsView: View {
                             
                             DividerSoft()
                             
-                            // 3. رابط المستودع على GitHub
-                            Link(destination: URL(string: "https://github.com/tawfeq3/SayoSign")!) {
-                                linkRow(title: "GitHub", symbol: "chevron.left.forwardslash.chevron.right")
-                            }
-                            
-                            DividerSoft()
-                            
-                            // 4. صُمم بحب بواسطة
+                            // 3. صُمّم بحب بواسطة
                             designerStrip
                         }
 
@@ -208,7 +178,6 @@ struct SettingsView: View {
             .navigationBarHidden(true)
             .hideSystemTabBar()
             .sheet(isPresented: $setup) { InstallSetupView().environmentObject(state) }
-            .sheet(isPresented: $about) { AboutView().environmentObject(state) }
             .confirmationDialog(L("Reset local installer?"), isPresented: $confirmReset, titleVisibility: .visible) {
                 Button(L("Reset"), role: .destructive) {
                     InstallServer.shared.stop()
@@ -225,57 +194,11 @@ struct SettingsView: View {
         .navigationViewStyle(.stack)
     }
 
-    // MARK: - Advanced (hidden until the footer is tapped 5 times)
+    // MARK: - الخيارات المتقدمة
     @ViewBuilder
     private var advancedPanels: some View {
         VStack(spacing: 18) {
             SectionLabel(title: "خيارات متقدمة", symbol: "wrench.and.screwdriver.fill")
-            SettingsPanel(title: L("Installing"), symbol: "shippingbox.fill",
-                          footer: L("With a manifest service, iOS just asks to install the app; nothing to set up. Leave it empty to use the local HTTPS installer and its one-time profile.")) {
-                SayoTextField(title: L("Manifest service (https://…workers.dev)"),
-                              placeholder: "https://…workers.dev",
-                              text: $state.settings.manifestService,
-                              keyboard: .URL,
-                              capitalization: .never)
-                if state.settings.manifestService.trimmingCharacters(in: .whitespaces).isEmpty {
-                    SettingsLinkRow(title: L("Local installer setup"),
-                                    subtitle: L("One-time trust profile"),
-                                    symbol: "lock.shield",
-                                    tint: Theme.gold,
-                                    accessibilityID: "settings.localInstaller") { setup = true }
-                }
-                DividerSoft()
-                ToggleRow(title: L("Stay alive while installing"),
-                          subtitle: L("Keeps the install server running in the background"),
-                          symbol: "waveform.path.ecg",
-                          isOn: $state.settings.keepAliveAudio)
-                DividerSoft()
-                HStack {
-                    IconBadge(symbol: "number", tint: Theme.info, size: 32)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(L("Server port"))
-                            .font(SayoType.bodyStrong)
-                            .foregroundColor(Theme.textPrimary)
-                        Text("\(state.settings.serverPort)")
-                            .font(SayoType.mono)
-                            .foregroundColor(Theme.textTertiary)
-                    }
-                    Spacer()
-                    Stepper("", value: $state.settings.serverPort, in: 1025...65000, step: 2)
-                        .labelsHidden()
-                        .tint(Theme.coral)
-                }
-                .padding(.vertical, 9)
-                DividerSoft()
-                Button(role: .destructive) {
-                    confirmReset = true
-                } label: {
-                    Label(L("Reset local installer"), systemImage: "arrow.counterclockwise")
-                        .font(SayoType.captionStrong)
-                        .foregroundColor(Theme.danger)
-                }
-                .padding(.vertical, 9)
-            }
             SettingsPanel(title: L("Anisette server"), symbol: "server.rack",
                           footer: L("Apple only accepts Mac-based anisette servers since October 2026. Use one of these, your own server, or the one SayoSign Desktop runs on your computer (scan its QR code).")) {
                 Menu {
@@ -404,45 +327,32 @@ struct SettingsView: View {
     }
 
     private var identityCard: some View {
-        Button {
-            Haptics.light()
-            about = true
-        } label: {
-            HStack(spacing: 14) {
-                BrandMark(size: 62)
-                    .shadow(color: Theme.rose.opacity(0.22), radius: 12, y: 6)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("PlusStore")
-                        .font(.system(.title2, design: .rounded).weight(.bold))
-                        .foregroundStyle(Theme.gradient)
-                    Text("متجر برامج تغيير الموقع")
-                        .font(SayoType.subheadline)
-                        .foregroundColor(Theme.textSecondary)
-                    HStack(spacing: 5) {
-                        Text("v" + version)
-                        Text("·")
-                        Text(L("Designed with care"))
-                    }
-                    .font(SayoType.micro)
-                    .foregroundColor(Theme.textTertiary)
+        HStack(spacing: 14) {
+            BrandMark(size: 62)
+                .shadow(color: Theme.rose.opacity(0.22), radius: 12, y: 6)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("PlusStore")
+                    .font(.system(.title2, design: .rounded).weight(.bold))
+                    .foregroundStyle(Theme.gradient)
+                Text("متجر برامج تغيير الموقع")
+                    .font(SayoType.subheadline)
+                    .foregroundColor(Theme.textSecondary)
+                HStack(spacing: 5) {
+                    Text("v" + version)
                 }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(Theme.textTertiary)
-                    .flipsForRightToLeftLayoutDirection(true)
+                .font(SayoType.micro)
+                .foregroundColor(Theme.textTertiary)
             }
-            .padding(15)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.surface)
-                    .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).stroke(Theme.border, lineWidth: 0.7))
-                    .shadow(color: Theme.rose.opacity(0.05), radius: 18, y: 8)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
+            Spacer()
         }
-        .buttonStyle(PressableStyle())
+        .padding(15)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .fill(Theme.surface)
+                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).stroke(Theme.border, lineWidth: 0.7))
+                .shadow(color: Theme.rose.opacity(0.05), radius: 18, y: 8)
+        )
     }
 
     private func linkRow(title: String, symbol: String) -> some View {
@@ -452,7 +362,7 @@ struct SettingsView: View {
                 .font(SayoType.bodyStrong)
                 .foregroundColor(Theme.textPrimary)
             Spacer()
-            Image(systemName: "arrow.up.right")
+            Image(systemName: "chevron.left")
                 .font(.system(size: 11, weight: .bold))
                 .foregroundColor(Theme.textTertiary)
         }
@@ -565,16 +475,9 @@ struct PageFooter: View {
                     .font(.system(size: 8))
                     .foregroundColor(Theme.coral.opacity(0.7))
                 Text("PlusStore " + version)
-                Text("·")
-                Text("GPL-3.0")
             }
             .font(SayoType.micro)
             .foregroundColor(Theme.textTertiary)
-            Text(L("Made with 🎀 by murk. Licensed under GPL-3.0. Icon uses Twemoji (CC-BY 4.0)."))
-                .font(.system(size: 9.5))
-                .foregroundColor(Theme.textTertiary.opacity(0.85))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, 8)
         .padding(.horizontal, 16)
@@ -640,184 +543,6 @@ struct LanguagePickerView: View {
             }
         }
         .navigationViewStyle(.stack)
-    }
-}
-
-// MARK: - About and credits
-struct AboutView: View {
-    @EnvironmentObject var state: AppState
-    @Environment(\.dismiss) var dismiss
-    var version: String {
-        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
-        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
-        return "\(v) (\(b))"
-    }
-
-    var body: some View {
-        NavigationView {
-            ZStack {
-                SayoBackground()
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 20) {
-                        VStack(spacing: 12) {
-                            BrandMark(size: 88)
-                                .shadow(color: Theme.rose.opacity(0.3), radius: 24, y: 12)
-                            VStack(spacing: 3) {
-                                Text("PlusStore")
-                                    .font(.system(size: 34, weight: .bold, design: .rounded))
-                                    .foregroundStyle(Theme.gradient)
-                                Text("متجر برامج تغيير الموقع")
-                                    .font(SayoType.subheadline)
-                                    .foregroundColor(Theme.textSecondary)
-                                Text("v" + version)
-                                    .font(SayoType.micro)
-                                    .foregroundColor(Theme.textTertiary)
-                            }
-                        }
-                        .padding(.top, 14)
-
-                        VStack(alignment: .leading, spacing: 10) {
-                            SectionLabel(title: L("About"))
-                            Text(L("Made with 🎀 by murk. Licensed under GPL-3.0. Icon uses Twemoji (CC-BY 4.0)."))
-                                .font(SayoType.body)
-                                .foregroundColor(Theme.textSecondary)
-                                .lineSpacing(3)
-                                .fixedSize(horizontal: false, vertical: true)
-                            DividerSoft()
-                            Link(destination: URL(string: "https://github.com/tawfeq3/SayoSign")!) {
-                                aboutLink(title: "GitHub", subtitle: L("Original project"), symbol: "chevron.left.forwardslash.chevron.right")
-                            }
-                        }
-                        .padding(16)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(
-                            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                                .fill(Theme.surface)
-                                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).stroke(Theme.border, lineWidth: 0.7))
-                        )
-
-                        designerCard
-
-                        VStack(spacing: 4) {
-                            Text(L("Sign. Install. Create."))
-                                .font(.system(.footnote, design: .rounded).weight(.semibold))
-                                .foregroundColor(Theme.textTertiary)
-                            Text("PlusStore " + version)
-                                .font(SayoType.micro)
-                                .foregroundColor(Theme.textTertiary.opacity(0.8))
-                        }
-                        .padding(.top, 6)
-                    }
-                    .padding(20)
-                    .padding(.bottom, 30)
-                }
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L("Close")) { dismiss() }
-                        .accessibilityIdentifier("about.close")
-                }
-            }
-        }
-        .navigationViewStyle(.stack)
-    }
-
-    private var designerCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 9) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(Theme.rose)
-                Text(L("Design & experience").uppercased())
-                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                    .tracking(1.3)
-                    .foregroundColor(Theme.rose)
-                Spacer()
-            }
-            HStack(spacing: 14) {
-                ZStack {
-                    Circle()
-                        .fill(Theme.inkGradient)
-                        .frame(width: 52, height: 52)
-                    Text("A")
-                        .font(.system(size: 21, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundColor(.white)
-                        .frame(width: 18, height: 18)
-                        .background(Circle().fill(Theme.coral))
-                        .overlay(Circle().stroke(Theme.surface, lineWidth: 1.4))
-                        .offset(x: 18, y: 18)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L("Designed with love by"))
-                        .font(SayoType.caption)
-                        .foregroundColor(Theme.textSecondary)
-                    Link("@abdulmajeedG", destination: URL(string: "https://t.me/abdulmajeedG")!)
-                        .font(.system(.title3, design: .rounded).weight(.bold))
-                        .foregroundColor(Theme.textPrimary)
-                    Text(L("Telegram Designer"))
-                        .font(SayoType.micro)
-                        .foregroundColor(Theme.coral)
-                }
-                Spacer()
-            }
-            Link(destination: URL(string: "https://t.me/abdulmajeedG")!) {
-                HStack(spacing: 6) {
-                    Image(systemName: "paperplane.fill")
-                        .font(.system(size: 11, weight: .semibold))
-                    Text("t.me/abdulmajeedG")
-                        .font(SayoType.captionStrong)
-                    Spacer()
-                    Image(systemName: "arrow.up.right")
-                        .font(.system(size: 10, weight: .bold))
-                }
-                .foregroundColor(.white)
-                .padding(.horizontal, 13)
-                .padding(.vertical, 11)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                        .fill(Theme.inkGradient)
-                )
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .fill(Theme.surface)
-                .overlay(
-                    RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                        .stroke(
-                            LinearGradient(colors: [Theme.coral.opacity(0.45), Theme.lilac.opacity(0.25), Theme.border.opacity(0.4)],
-                                           startPoint: .topLeading, endPoint: .bottomTrailing),
-                            lineWidth: 1
-                        )
-                )
-                .shadow(color: Theme.coral.opacity(0.07), radius: 20, y: 10)
-        )
-    }
-
-    private func aboutLink(title: String, subtitle: String, symbol: String) -> some View {
-        HStack(spacing: 12) {
-            IconBadge(symbol: symbol, tint: Theme.textSecondary, size: 32)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(SayoType.bodyStrong)
-                    .foregroundColor(Theme.textPrimary)
-                Text(subtitle)
-                    .font(SayoType.micro)
-                    .foregroundColor(Theme.textTertiary)
-            }
-            Spacer()
-            Image(systemName: "arrow.up.right")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundColor(Theme.textTertiary)
-        }
-        .padding(.vertical, 7)
-        .contentShape(Rectangle())
     }
 }
 
