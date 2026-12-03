@@ -232,3 +232,68 @@ extension View {
         }
     }
 }
+
+/// On iOS 26 the dock is the system UITabBar, so the touch-following Liquid Glass
+/// lens comes from iOS itself. Older versions keep the custom capsule.
+struct DockBar: View {
+    @Binding var selection: Int
+
+    @ViewBuilder
+    var body: some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            SystemDockBar(selection: $selection)
+                .frame(height: 62)
+                .frame(maxWidth: 560)
+                .padding(.bottom, 4)
+        } else {
+            FloatingTabBar(selection: $selection)
+        }
+        #else
+        FloatingTabBar(selection: $selection)
+        #endif
+    }
+}
+
+private struct SystemDockBar: UIViewRepresentable {
+    @Binding var selection: Int
+
+    func makeCoordinator() -> Coordinator { Coordinator(selection: $selection) }
+
+    func makeUIView(context: Context) -> UITabBar {
+        let bar = UITabBar()
+        bar.delegate = context.coordinator
+        let entries: [(tag: Int, title: String, symbol: String)] = [
+            (0, L("Library"), "square.stack.3d.up.fill"),
+            (2, "التطبيقات", "square.grid.2x2.fill"),
+            (3, L("Settings"), "gearshape.fill")
+        ]
+        bar.items = entries.map { entry in
+            let item = UITabBarItem(title: entry.title, image: UIImage(systemName: entry.symbol), tag: entry.tag)
+            item.accessibilityIdentifier = "tab.\(entry.tag)"
+            return item
+        }
+        return bar
+    }
+
+    func updateUIView(_ bar: UITabBar, context: Context) {
+        context.coordinator.selection = $selection
+        bar.tintColor = UIColor(Theme.coral)
+        bar.semanticContentAttribute = LocalizationManager.shared.layoutDirection == .rightToLeft
+            ? .forceRightToLeft : .forceLeftToRight
+        // Certificates (tag 1) has no item, so nothing is highlighted there.
+        bar.selectedItem = bar.items?.first { $0.tag == selection }
+    }
+
+    final class Coordinator: NSObject, UITabBarDelegate {
+        var selection: Binding<Int>
+
+        init(selection: Binding<Int>) { self.selection = selection }
+
+        func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
+            guard selection.wrappedValue != item.tag else { return }
+            Haptics.selection()
+            selection.wrappedValue = item.tag
+        }
+    }
+}

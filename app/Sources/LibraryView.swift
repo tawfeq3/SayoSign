@@ -126,6 +126,14 @@ struct LibraryView: View {
                             .foregroundColor(.white)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
+                        if let udid = certificateUDID(c) {
+                            Text(udid)
+                                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                                .foregroundColor(.white.opacity(0.75))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                                .environment(\.layoutDirection, .leftToRight)
+                        }
                         Pill(text: c.profile.isWildcard ? L("Wildcard") : L("Explicit ID"),
                              color: .white.opacity(0.86))
                             .opacity(0.92)
@@ -427,6 +435,14 @@ struct LibraryView: View {
 
     // MARK: - Helpers
 
+    /// A profile can list many devices: prefer this iPhone's saved UDID when it is
+    /// one of them, otherwise show the first. Enterprise profiles list none.
+    func certificateUDID(_ cert: StoredCertificate) -> String? {
+        let devices = cert.profile.devices
+        let own = state.settings.udid.trimmingCharacters(in: .whitespaces)
+        return devices.first { $0.caseInsensitiveCompare(own) == .orderedSame } ?? devices.first
+    }
+
     func signedIcon(_ app: SignedApp) -> UIImage? {
         app.libraryID
             .flatMap { id in state.library.first { $0.id == id } }
@@ -568,28 +584,28 @@ struct LibraryRow: View {
     let app: LibraryApp
 
     var body: some View {
-        Button {
-            Haptics.light()
-            state.pendingSign = app
-        } label: {
-            HStack(spacing: 13) {
-                AppIconView(image: state.icon(for: app), size: 56)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(app.name)
-                        .font(.system(.headline, design: .rounded).weight(.semibold))
-                        .foregroundColor(Theme.textPrimary)
-                        .lineLimit(1)
-                    Text(app.bundleID)
-                        .font(SayoType.micro)
-                        .foregroundColor(Theme.textTertiary)
-                        .lineLimit(1)
-                    HStack(spacing: 5) {
-                        Pill(text: "v" + app.version)
-                        Pill(text: formatSize(app.size), color: Theme.textSecondary)
-                        if app.encrypted { Pill(text: L("Encrypted"), color: Theme.danger) }
-                    }
+        HStack(spacing: 13) {
+            AppIconView(image: state.icon(for: app), size: 56)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(app.name)
+                    .font(.system(.headline, design: .rounded).weight(.semibold))
+                    .foregroundColor(Theme.textPrimary)
+                    .lineLimit(1)
+                Text(app.bundleID)
+                    .font(SayoType.micro)
+                    .foregroundColor(Theme.textTertiary)
+                    .lineLimit(1)
+                HStack(spacing: 5) {
+                    Pill(text: "v" + app.version)
+                    Pill(text: formatSize(app.size), color: Theme.textSecondary)
+                    if app.encrypted { Pill(text: L("Encrypted"), color: Theme.danger) }
                 }
-                Spacer(minLength: 4)
+            }
+            Spacer(minLength: 4)
+            Button {
+                Haptics.medium()
+                state.pendingSign = app
+            } label: {
                 VStack(spacing: 5) {
                     ZStack {
                         Circle().fill(Theme.coral.opacity(0.11)).frame(width: 36, height: 36)
@@ -601,23 +617,23 @@ struct LibraryRow: View {
                         .font(.system(size: 9.5, weight: .semibold, design: .rounded))
                         .foregroundColor(Theme.coral)
                 }
+                .contentShape(Rectangle())
             }
-            .padding(13)
+            .buttonStyle(PressableStyle())
+                .accessibilityLabel(Text("\(app.name), \(L("Sign"))"))
+                .accessibilityIdentifier("library.row." + app.bundleID)
+        }
+        .padding(13)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .fill(Theme.surface)
+                .overlay(
                 RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.surface)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                            .stroke(Theme.border, lineWidth: 0.7)
-                    )
-                    .shadow(color: Color.black.opacity(0.035), radius: 12, y: 5)
+                    .stroke(Theme.border, lineWidth: 0.7)
             )
-            .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityLabel(Text("\(app.name), \(L("Sign"))"))
-        .accessibilityIdentifier("library.row." + app.bundleID)
+            .shadow(color: Color.black.opacity(0.035), radius: 12, y: 5)
+        )
     }
 }
 

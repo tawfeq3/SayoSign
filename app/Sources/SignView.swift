@@ -5,6 +5,7 @@ struct SignView: View {
     @EnvironmentObject var state: AppState
     @Environment(\.dismiss) var dismiss
     let app: LibraryApp
+    @State private var autoStarted = false
 
     @State private var name = ""
     @State private var bundleID = ""
@@ -65,8 +66,12 @@ struct SignView: View {
     let steps = ["copy", "prepare", "inject", "sign", "zip"]
 
     private var showSigningExperience: Bool {
-        signing || done != nil || signingError != nil
+        signing || done != nil || signingError != nil || canAutoSign
     }
+
+    /// Signing starts with the default options, without the review screen. Without a
+    /// certificate, or for an encrypted IPA, the screen stays to explain why.
+    private var canAutoSign: Bool { cert != nil && !app.encrypted }
 
     var body: some View {
         NavigationView {
@@ -140,6 +145,10 @@ struct SignView: View {
                 removePlugins = state.settings.autoRemovePlugins
                 removeWatch = state.settings.removeWatchApps
                 reloadAppGroups()
+                if canAutoSign && !autoStarted {
+                    autoStarted = true
+                    Task { await sign() }
+                }
             }
             .onChange(of: cert?.id) { _ in
                 reloadAppGroups()

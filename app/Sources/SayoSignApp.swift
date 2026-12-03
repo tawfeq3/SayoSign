@@ -10,7 +10,8 @@ struct SayoSignApp: App {
     init() {
         // The app ships its own floating glass tab bar on every supported iOS
         // version, so the native bar must never be laid out underneath it.
-        UITabBar.appearance().isHidden = true
+        // Only the TabView's own bar: the dock on iOS 26 is a standalone UITabBar.
+        UITabBar.appearance(whenContainedInInstancesOf: [UITabBarController.self]).isHidden = true
     }
 
     var body: some Scene {
@@ -90,7 +91,7 @@ struct RootView: View {
 
             VStack {
                 Spacer()
-                FloatingTabBar(selection: $state.tab)
+                DockBar(selection: $state.tab)
             }
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .zIndex(5)
